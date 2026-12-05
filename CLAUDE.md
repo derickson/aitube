@@ -78,6 +78,10 @@ AITube is a self-hosted feed reader that unifies YouTube, podcasts, and RSS into
 
 Vite config sets `base: "/aitube/"` and proxies `/aitube/api` to backend in dev mode.
 
+### Browser extension (`browser-extension/`)
+
+An unpacked Chrome MV3 extension ("Share to AITube") that adds a button to YouTube's watch-page action row and its Share dialog. Both call `POST /api/submit_video/`. The service worker makes the call. Prod (`lab.azathought.com/aitube`) is behind Vouch Proxy, so requests ride on the browser's Vouch session cookie with `redirect: "manual"`, and a 302 means "not signed in" (the extension opens a login tab). YouTube DOM selectors live in `SEL` in `content.js`. Install steps are in `browser-extension/README.md`.
+
 ### Data Flow
 
 1. Cron runs `poll_feeds.py` every 30 minutes
@@ -133,4 +137,4 @@ Classic `elastic-apm` agent, configured from `ELASTIC_APM_*` in `.env` (API key 
 
 - Python managed by `uv`, virtual environment at `~/.venvs/aitube`
 - Frontend served via Nginx in Docker, Vite preview for `make run`, Vite dev server for `make dev`
-- Dev server accessed directly on port 8103; production goes through reverse proxy at `azathought.com/aitube/`
+- Dev server accessed directly on port 8103; production goes through reverse proxy at `lab.azathought.com/aitube/`, behind Vouch Proxy (Google SSO)

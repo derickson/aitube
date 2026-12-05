@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Share to AITube: settings</title>
+  <style>
+    :root { color-scheme: light dark; --accent: #4f46e5; }
+    body { font: 14px/1.4 system-ui, sans-serif; margin: 0; padding: 16px; min-width: 340px; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    label { display: block; margin: 10px 0 4px; font-weight: 600; }
+    input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #8886; border-radius: 6px; font: inherit; }
+    .hint { color: #888; font-size: 12px; margin-top: 3px; }
+    .row { display: flex; gap: 8px; margin-top: 16px; }
+    button { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent); font: inherit; cursor: pointer; background: transparent; color: var(--accent); }
+    button.primary { background: var(--accent); color: #fff; }
+    #status { margin-top: 12px; min-height: 20px; }
+    #status.ok { color: #16a34a; } #status.err { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>Share to AITube</h1>
+  <label for="baseUrl">AITube URL</label>
+  <input id="baseUrl" type="url" placeholder="https://lab.azathought.com/aitube">
+  <div class="hint">The site root; the extension calls <code>/api/submit_video/</code> under it. For local dev use <code>http://localhost:3103</code>.</div>
+  <div class="hint">Sign-in uses your existing Vouch (Google) session for this site: if a test says you're not signed in, open AITube in a tab, sign in, and test again.</div>
+  <div class="row">
+    <button id="save" class="primary">Save</button>
+    <button id="test">Save &amp; test connection</button>
+  </div>
+  <div id="status"></div>
+  <script src="options.js"></script>
+</body>
+</html>

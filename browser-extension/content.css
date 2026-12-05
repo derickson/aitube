@@ -1,0 +1,92 @@
+/* Matches YouTube's tonal pill buttons; html[dark] is YouTube's own dark-theme flag. */
+.aitube-watch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  margin-left: 8px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.05);
+  color: #0f0f0f;
+  font: 500 14px/36px "Roboto", "Arial", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  flex: none;
+}
+html[dark] .aitube-watch-btn { background: rgba(255, 255, 255, 0.1); color: #f1f1f1; }
+.aitube-watch-btn:hover { background: rgba(0, 0, 0, 0.1); }
+html[dark] .aitube-watch-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.aitube-watch-btn svg { color: #4f46e5; }
+html[dark] .aitube-watch-btn svg { color: #818cf8; }
+
+.aitube-watch-btn[data-state="sending"],
+.aitube-share-target[data-state="sending"] button { cursor: progress; opacity: 0.7; }
+.aitube-watch-btn[data-state="accepted"],
+.aitube-watch-btn[data-state="exists"] { background: #4f46e5; color: #fff; }
+.aitube-watch-btn[data-state="accepted"] svg,
+.aitube-watch-btn[data-state="exists"] svg { color: #fff; }
+.aitube-watch-btn[data-state="error"] { box-shadow: inset 0 0 0 1px #cc0000; }
+
+/* Share dialog target: same 70px column / 60px circle as YouTube's own targets. */
+.aitube-share-target {
+  display: inline-block;
+  width: 70px;
+  margin-right: 8px;
+  vertical-align: top;
+}
+.aitube-share-target-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 70px;
+  padding: 5px 1px 2px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+}
+.aitube-share-target-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #4f46e5;
+  color: #fff;
+}
+.aitube-share-target-icon svg { width: 32px; height: 32px; }
+.aitube-share-target .aitube-label {
+  margin-top: 4px;
+  font: 400 12px/18px "Roboto", "Arial", sans-serif;
+  color: #0f0f0f;
+  white-space: nowrap;
+}
+html[dark] .aitube-share-target .aitube-label { color: #f1f1f1; }
+.aitube-share-target[data-state="accepted"] .aitube-share-target-icon,
+.aitube-share-target[data-state="exists"] .aitube-share-target-icon { background: #16a34a; }
+.aitube-share-target[data-state="error"] .aitube-share-target-icon { background: #cc0000; }
+
+#aitube-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 32px;
+  z-index: 2147483647;
+  max-width: 480px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #0f0f0f;
+  color: #fff;
+  font: 400 14px/20px "Roboto", "Arial", sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+html[dark] #aitube-toast { background: #f1f1f1; color: #0f0f0f; }
+#aitube-toast.aitube-toast-show { opacity: 1; transform: translate(-50%, 0); }
+#aitube-toast[data-kind="success"] { border-left: 4px solid #4f46e5; }
+#aitube-toast[data-kind="error"] { border-left: 4px solid #cc0000; }
