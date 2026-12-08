@@ -1571,6 +1571,18 @@ main:has(.flyout-open) {
   margin: 0;
 }
 
+.flyout-desc a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.flyout-desc a:hover {
+  text-decoration-color: var(--accent);
+}
+
 .flyout-desc-expanded {
   display: block;
   -webkit-line-clamp: unset;

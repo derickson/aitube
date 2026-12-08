@@ -22,6 +22,28 @@ function formatTimestamp(seconds: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+// Matches bare URLs in already-HTML-escaped text. Stops at whitespace and at the
+// entities produced by escaping quotes/angle brackets, which never belong in a URL.
+const URL_IN_ESCAPED = /\b(?:https?:\/\/|www\.)(?:(?!&quot;|&#39;|&lt;|&gt;)[^\s])+/gi;
+
+function linkifyEscaped(escaped: string): string {
+  return escaped.replace(URL_IN_ESCAPED, (match) => {
+    // Trailing punctuation is usually sentence punctuation, not part of the URL.
+    // Keep a closing paren only if the URL has a matching opening one.
+    let url = match;
+    let trail = "";
+    for (;;) {
+      const m = url.match(/(?:[.,;:!?]|\)|&amp;)$/);
+      if (!m) break;
+      if (m[0] === ")" && (url.match(/\(/g)?.length ?? 0) >= (url.match(/\)/g)?.length ?? 0)) break;
+      url = url.slice(0, -m[0].length);
+      trail = m[0] + trail;
+    }
+    const href = /^www\./i.test(url) ? `https://${url}` : url;
+    return `<a href="${href}" target="_blank" rel="noopener noreferrer">${url}</a>${trail}`;
+  });
+}
+
 function descriptionToHtml(text: string): string {
   // Escape HTML entities first to prevent XSS
   const escaped = text
@@ -30,8 +52,9 @@ function descriptionToHtml(text: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+  const linked = linkifyEscaped(escaped);
   // Convert double newlines to paragraph breaks, single newlines to <br>
-  const paragraphs = escaped.split(/\n\n+/);
+  const paragraphs = linked.split(/\n\n+/);
   return paragraphs
     .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
     .join("");
@@ -866,9 +889,10 @@ function ArticleReader({ item, onConsumed }: { item: ContentItem; onConsumed?: (
       {markdown ? (
         <article className="reader-article">{renderContent(markdown)}</article>
       ) : description ? (
-        <article className="reader-article">
-          {description.split(/\n\n+/).map((p, i) => <p key={i}>{p}</p>)}
-        </article>
+        <article
+          className="reader-article"
+          dangerouslySetInnerHTML={{ __html: descriptionToHtml(description) }}
+        />
       ) : (
         <p className="empty-text">
           No article content available.{" "}
