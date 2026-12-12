@@ -1,11 +1,12 @@
 # Share to AITube (Chrome extension)
 
-Adds a **Share to AITube** button to YouTube in two places:
+Adds a **Share to AITube** button to YouTube in three places:
 
 - **Watch page:** a pill button in the action row under the video, next to Like/Share/Save.
 - **Share dialog:** an "AITube" target at the front of the row of share targets (Embed, WhatsApp, X…). The video ID comes from the dialog's own link, so this also works when the dialog was opened from a feed card's ⋮ menu or from Shorts.
+- **Thumbnails:** hover any video thumbnail (home, subscriptions, search, channel pages, the watch-page sidebar, Shorts shelves) and an "AITube" pill appears in its top-left corner; click it to add the video without opening it. It also appears on YouTube's inline hover preview, which covers the thumbnail after a moment. Once sent, the pill stays visible as "Added" / "In AITube" for the rest of the page session.
 
-Clicking either one calls `POST /api/submit_video/` (the same endpoint `submit_video.sh` uses). AITube fetches captions, summarizes and indexes the video in the background, the same way it handles the Add Content page. Videos already in the library come back as "In AITube".
+Clicking any of them calls `POST /api/submit_video/` (the same endpoint `submit_video.sh` uses). AITube fetches captions, summarizes and indexes the video in the background, the same way it handles the Add Content page. Videos already in the library come back as "In AITube".
 
 ## Install (unpacked)
 

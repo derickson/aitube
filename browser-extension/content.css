@@ -90,3 +90,45 @@ html[dark] #aitube-toast { background: #f1f1f1; color: #0f0f0f; }
 #aitube-toast.aitube-toast-show { opacity: 1; transform: translate(-50%, 0); }
 #aitube-toast[data-kind="success"] { border-left: 4px solid #4f46e5; }
 #aitube-toast[data-kind="error"] { border-left: 4px solid #cc0000; }
+
+/* Thumbnail hover button: top-left of every video thumbnail in feeds/search.
+   Hidden until the card is hovered, but stays visible once a video has been
+   sent so you can see at a glance what's already in AITube. */
+.aitube-thumb-host { position: relative; }
+.aitube-thumb-btn {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(15, 15, 15, 0.8);
+  color: #fff;
+  font: 500 12px/28px "Roboto", "Arial", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.aitube-thumb-btn svg { width: 18px; height: 18px; color: #a5b4fc; }
+.aitube-thumb-btn[hidden] { display: none; }
+.aitube-thumb-host:hover .aitube-thumb-btn,
+.aitube-preview-btn,
+.aitube-thumb-btn:focus-visible,
+.aitube-thumb-btn[data-state="sending"],
+.aitube-thumb-btn[data-state="accepted"],
+.aitube-thumb-btn[data-state="exists"],
+.aitube-thumb-btn[data-state="error"] { opacity: 1; }
+.aitube-thumb-btn:hover { background: #4f46e5; }
+.aitube-thumb-btn:hover svg { color: #fff; }
+.aitube-thumb-btn[data-state="sending"] { cursor: progress; }
+.aitube-thumb-btn[data-state="accepted"],
+.aitube-thumb-btn[data-state="exists"] { background: #4f46e5; }
+.aitube-thumb-btn[data-state="accepted"] svg,
+.aitube-thumb-btn[data-state="exists"] svg { color: #fff; }
+.aitube-thumb-btn[data-state="error"] { background: #cc0000; }

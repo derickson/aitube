@@ -1,6 +1,8 @@
-// Injects "Share to AITube" into YouTube in two places:
+// Injects "Share to AITube" into YouTube in three places:
 //   1. the action row under the video on a watch page (next to Like/Share)
 //   2. the Share dialog's row of share targets (Embed, WhatsApp, X, ...)
+//   3. a hover button on every video thumbnail (home, subscriptions, search,
+//      channel pages, watch-page sidebar), so you can add without opening it
 //
 // YouTube is a single-page app that re-renders freely, so instead of injecting
 // once we watch the DOM and (re)insert whenever our element is missing.
@@ -12,6 +14,16 @@ const SEL = {
   watchMenuAnchor: "#flexible-item-buttons",
   shareTargets: "yt-third-party-share-target-section-renderer #list #contents",
   shareUrlInput: "#share-url",
+  // Thumbnail links. New-style lockups (home/subs/sidebar), classic
+  // ytd-thumbnail (search, some channel tabs), and Shorts lockups. Deliberately
+  // not every a[href*="watch"]: chapter markers in search results are
+  // thumbnail-bearing watch links too.
+  thumbLinks: [
+    "a.ytLockupViewModelContentImage",
+    "ytd-thumbnail a#thumbnail",
+    "a.shortsLockupViewModelHostEndpoint",
+  ].join(","),
+  preview: "ytd-video-preview",
 };
 
 // Built with DOM APIs, not innerHTML: YouTube enforces Trusted Types, which
@@ -176,10 +188,79 @@ function ensureShareTarget() {
   }
 }
 
+// ---------------------------------------------------------------- thumbnail buttons
+// A small pill in the top-left of every thumbnail, shown on hover.
+//
+// Hovering a card for a moment makes YouTube float its inline-preview player
+// (ytd-video-preview, one shared element) over the thumbnail, covering
+// anything inside the card, so the preview gets its own copy of the button.
+//
+// YouTube recycles card elements as feeds re-render, so a link's href can
+// change under an existing button: the video ID is always re-read from the DOM
+// (on refresh and at click time), never captured when the button is made.
+function thumbButtonVideoId(btn) {
+  const preview = btn.closest(SEL.preview);
+  if (preview) {
+    for (const a of preview.querySelectorAll("a[href]")) {
+      const id = videoIdFrom(a.getAttribute("href"));
+      if (id) return id;
+    }
+    return null;
+  }
+  return videoIdFrom(btn.parentElement?.getAttribute("href"));
+}
+
+function makeThumbButton(extraClass) {
+  const btn = el("button", `aitube-thumb-btn ${extraClass}`, makeIcon(), el("span", "aitube-label"));
+  btn.type = "button";
+  return btn;
+}
+
+function ensureThumbButtons() {
+  for (const link of document.querySelectorAll(SEL.thumbLinks)) {
+    let btn = link.querySelector(":scope > .aitube-thumb-btn");
+    if (!btn) {
+      btn = makeThumbButton("aitube-card-btn");
+      link.classList.add("aitube-thumb-host");
+      link.appendChild(btn);
+    }
+    const videoId = thumbButtonVideoId(btn);
+    btn.hidden = !videoId;
+    applyState(btn, videoId);
+  }
+  for (const preview of document.querySelectorAll(SEL.preview)) {
+    let btn = preview.querySelector(":scope > .aitube-thumb-btn");
+    if (!btn) {
+      btn = makeThumbButton("aitube-preview-btn");
+      preview.appendChild(btn);
+    }
+    const videoId = thumbButtonVideoId(btn);
+    btn.hidden = !videoId;
+    applyState(btn, videoId);
+  }
+}
+
+// The buttons sit inside thumbnail links and the preview player, which YouTube
+// drives with its own press/click handlers (it navigates on click, starts
+// ripples and inline previews on press). Handling every press/click for our
+// buttons at window capture runs before any of those, and swallowing the
+// whole sequence keeps YouTube from seeing half a gesture.
+const SWALLOW = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchend", "click", "auxclick", "dblclick"];
+for (const type of SWALLOW) {
+  window.addEventListener(type, (e) => {
+    const btn = e.target instanceof Element ? e.target.closest(".aitube-thumb-btn") : null;
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (type === "click") share(thumbButtonVideoId(btn));
+  }, true);
+}
+
 // ---------------------------------------------------------------- wiring
 function refreshAll() {
   ensureWatchButton();
   ensureShareTarget();
+  ensureThumbButtons();
 }
 
 let scheduled = false;
@@ -192,7 +273,13 @@ function schedule() {
   });
 }
 
-new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+// href too: recycled feed cards swap a link's target without adding nodes.
+new MutationObserver(schedule).observe(document.documentElement, {
+  childList: true,
+  subtree: true,
+  attributes: true,
+  attributeFilter: ["href"],
+});
 document.addEventListener("yt-navigate-finish", schedule);
 // The share URL input is filled in after the dialog renders, without a DOM mutation.
 document.addEventListener("input", schedule, true);

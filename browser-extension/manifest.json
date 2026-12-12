@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Share to AITube",
-  "version": "1.0.0",
-  "description": "Adds a \"Share to AITube\" button to YouTube's watch page and share dialog.",
+  "version": "1.1.0",
+  "description": "Adds a \"Share to AITube\" button to YouTube thumbnails, the watch page and the share dialog.",
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "permissions": ["storage"],
   "host_permissions": ["https://lab.azathought.com/*", "http://localhost/*", "http://127.0.0.1/*"],
