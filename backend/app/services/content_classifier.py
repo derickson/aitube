@@ -1,4 +1,16 @@
-"""Categorize content items via OpenRouter's Jev decisions model.
+"""Categorize content items with a decision model: Jina Decision v1 on Elastic EIS, or Jev.
+
+Production uses `settings.category_engine`:
+  - "eis" (default): Elastic's managed `.jina-decision-v1_decision` _inference endpoint on
+    AI Tube's own cluster, falling back to Jev for any call that fails. Chosen after the
+    2026-12-15 experiment (docs/experiments/categorizer-comparison-2026-12-15.md): ~105 ms
+    vs Jev's ~155 ms, no OpenRouter dependency. In that experiment a Hermes judge preferred
+    Jev on most of the ~10% of items where the two disagree.
+  - "jev": OpenRouter's Jev only.
+Both engines get the identical questions from `_build_payload`; each item records which
+one answered in `category_engine`.
+
+The rest of this docstring describes Jev, whose question format both engines share.
 
 Jev (`~typesafe/jev-latest` on OpenRouter, from vendor TypeSafe) is a
 classification-specialized model that runs on OpenRouter's alpha "decisions"
@@ -12,6 +24,7 @@ pattern the sister project crpg-ai uses for its negotiation-line classifier
 instead of a negotiation-intent taxonomy.
 """
 
+import json
 import logging
 import time
 from typing import Any
@@ -191,6 +204,8 @@ SUBCATEGORIES: dict[str, dict[str, tuple[str, str]]] = {
     },
 }
 
+ENGINES = ("eis", "jev")
+
 _JEV_RETRY_ATTEMPTS = 2  # 1 retry, only on transport errors / 5xx — a 4xx won't change on retry
 
 _category_cache: list[dict[str, str]] | None = None
@@ -315,31 +330,14 @@ def _build_payload(
     return {"model": settings.jev_model, "state": state, "questions": questions}
 
 
-async def classify_content(
-    title: str, description: str = "", summary: str = ""
-) -> tuple[dict[str, str | None] | None, str | None]:
-    """Classify a content item into AITube's current categories via Jev.
-
-    Returns (fields, error). fields is the partial document to write —
-    {"category": <label>, "subcategory": <label or None>} — using the current
-    taxonomy's display labels (e.g. "AI and Software" / "Voice AI"; see
-    get_categories). subcategory is None, and so clears any stale value, when the
-    chosen category has no subcategories. fields is None if Jev is unconfigured,
-    there's nothing to classify, or the call failed — error then carries a short
-    reason for logging.
-    """
+async def _jev_answers(payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    """POST the payload to OpenRouter's decisions endpoint; (answers, error)."""
     if not settings.openrouter_api_key:
         return None, "openrouter not configured"
-    if not (title or "").strip() and not (description or "").strip() and not (summary or "").strip():
-        return None, "no text to classify"
-
-    categories = await get_categories()
-    payload = _build_payload(title, description, summary, categories)
     headers = {
         "Authorization": f"Bearer {settings.openrouter_api_key}",
         "Content-Type": "application/json",
     }
-
     resp: httpx.Response | None = None
     last_error = "unknown error"
     async with httpx.AsyncClient(timeout=settings.jev_timeout_seconds) as client:
@@ -348,7 +346,7 @@ async def classify_content(
                 resp = await client.post(_DECISIONS_URL, json=payload, headers=headers)
             except httpx.HTTPError as e:
                 resp = None
-                last_error = f"transport error: {e}"
+                last_error = f"transport error: {type(e).__name__}: {e}"
                 if attempt < _JEV_RETRY_ATTEMPTS - 1:
                     continue
                 break
@@ -362,21 +360,89 @@ async def classify_content(
         return None, last_error
     if resp.status_code >= 400:
         return None, f"jev {resp.status_code}: {resp.text[:300]}"
-
     try:
         body = resp.json()
     except ValueError:
         return None, "jev returned a non-JSON response"
-
     answers = body.get("answers") or {}
-    choice = (answers.get("category") or {}).get("choice")
-    if not choice:
+    if not (answers.get("category") or {}).get("choice"):
         error_detail = (body.get("error") or {}).get("message") or "no answer in response"
         return None, f"jev: {error_detail}"
+    return answers, None
 
+
+def eis_request_body(payload: dict[str, Any]) -> dict[str, Any]:
+    """Translate a Jev-style payload into Elastic's _inference `decision` request: the
+    state goes in as a JSON string `input`, the questions under `task_settings`, and each
+    question's options under `choices` rather than `criteria`."""
+    return {
+        "input": json.dumps(payload["state"], ensure_ascii=False),
+        "task_settings": {"questions": {
+            name: {"type": q["type"], "instructions": q["instructions"], "choices": q["criteria"]}
+            for name, q in payload["questions"].items()
+        }},
+    }
+
+
+async def _eis_answers(payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    """Ask Elastic's managed Jina Decision endpoint; (answers, error). Answers come back in
+    the same per-question shape as Jev's ({"choice": ..., "probabilities": ...})."""
+    try:
+        resp = await get_es_client().options(request_timeout=settings.jev_timeout_seconds).perform_request(
+            "POST", f"/_inference/decision/{settings.category_eis_inference_id}",
+            headers={"accept": "application/json", "content-type": "application/json"},
+            body=eis_request_body(payload),
+        )
+    except Exception as e:
+        return None, f"eis: {type(e).__name__}: {str(e)[:300]}"
+    answers = ((resp.body or {}).get("decision") or {}).get("answers") or {}
+    if not (answers.get("category") or {}).get("choice"):
+        return None, "eis: no answer in response"
+    return answers, None
+
+
+async def classify_content(
+    title: str, description: str = "", summary: str = "", *, engine: str | None = None
+) -> tuple[dict[str, str | None] | None, str | None]:
+    """Classify a content item into AITube's current categories.
+
+    `engine` is "eis" or "jev" (default: settings.category_engine). With "eis", a failed
+    call falls back to Jev, so categorization survives an EIS outage.
+
+    Returns (fields, error). fields is the partial document to write —
+    {"category": <label>, "subcategory": <label or None>, "category_engine": "eis"|"jev"} —
+    using the current taxonomy's display labels (e.g. "AI and Software" / "Voice AI"; see
+    get_categories). subcategory is None, and so clears any stale value, when the
+    chosen category has no subcategories. fields is None if no engine is usable, there's
+    nothing to classify, or every call failed — error then carries a short reason.
+    """
+    engine = engine or settings.category_engine
+    if engine not in ENGINES:
+        return None, f"unknown category engine: {engine!r}"
+    if not (title or "").strip() and not (description or "").strip() and not (summary or "").strip():
+        return None, "no text to classify"
+
+    categories = await get_categories()
+    payload = _build_payload(title, description, summary, categories)
+
+    used = engine
+    if engine == "eis":
+        answers, error = await _eis_answers(payload)
+        if answers is None:
+            logger.warning("EIS categorization failed for %r, falling back to Jev: %s", (title or "")[:60], error)
+            used = "jev"
+            answers, jev_error = await _jev_answers(payload)
+            if answers is None:
+                return None, f"{error}; fallback {jev_error}"
+    else:
+        answers, error = await _jev_answers(payload)
+        if answers is None:
+            return None, error
+
+    choice = (answers.get("category") or {}).get("choice")
     category = next((c for c in categories if c["slug"] == choice), None)
     if not category:
-        return None, f"jev returned an unrecognized category slug: {choice}"
+        return None, f"{used} returned an unrecognized category slug: {choice}"
 
     subcategory: str | None = None
     subs = category.get("subcategories") or []
@@ -386,6 +452,6 @@ async def classify_content(
         if match:
             subcategory = match["label"]
         else:
-            logger.info("jev gave no usable subcategory for %r (got %r)", title[:60], sub_choice)
+            logger.info("%s gave no usable subcategory for %r (got %r)", used, title[:60], sub_choice)
 
-    return {"category": category["label"], "subcategory": subcategory}, None
+    return {"category": category["label"], "subcategory": subcategory, "category_engine": used}, None

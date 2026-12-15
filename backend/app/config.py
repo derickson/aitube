@@ -50,7 +50,12 @@ class Settings(BaseSettings):
     podcast_max_age_days: int = 5
     rss_max_age_days: int = 90
 
-    # Content categorization via OpenRouter's Jev decisions model
+    # Content categorization (content_classifier.py). "eis" = Jina Decision v1 on Elastic's
+    # managed _inference endpoint, with Jev as the per-call fallback; "jev" = Jev only.
+    category_engine: str = "eis"
+    category_eis_inference_id: str = ".jina-decision-v1_decision"
+
+    # Jev, OpenRouter's decisions model (categorization fallback, and the experiment baseline)
     openrouter_api_key: str = ""
     jev_model: str = "~typesafe/jev-latest"
     jev_timeout_seconds: int = 15

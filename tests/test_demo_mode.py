@@ -67,6 +67,7 @@ def _patch_jev(monkeypatch, answers: dict):
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
+    monkeypatch.setattr(settings, "category_engine", "jev")
     monkeypatch.setattr(content_classifier, "get_categories", fake_categories)
     monkeypatch.setattr(
         content_classifier.httpx, "AsyncClient",
@@ -82,7 +83,7 @@ async def test_classify_returns_category_and_subcategory_labels(monkeypatch):
     })
     fields, error = await content_classifier.classify_content("Voice agents in prod")
     assert error is None
-    assert fields == {"category": "AI and Software", "subcategory": "Voice AI"}
+    assert fields == {"category": "AI and Software", "subcategory": "Voice AI", "category_engine": "jev"}
 
 
 @pytest.mark.asyncio
@@ -94,7 +95,7 @@ async def test_classify_clears_subcategory_for_category_without_subcategories(mo
     })
     fields, error = await content_classifier.classify_content("Critical Role ep 12")
     assert error is None
-    assert fields == {"category": "Tabletop RPG", "subcategory": None}
+    assert fields == {"category": "Tabletop RPG", "subcategory": None, "category_engine": "jev"}
 
 
 @pytest.mark.asyncio
@@ -105,7 +106,7 @@ async def test_classify_tolerates_unknown_subcategory_slug(monkeypatch):
     })
     fields, error = await content_classifier.classify_content("Something AI")
     assert error is None
-    assert fields == {"category": "AI and Software", "subcategory": None}
+    assert fields == {"category": "AI and Software", "subcategory": None, "category_engine": "jev"}
 
 
 # ---- demo scoping -----------------------------------------------------------

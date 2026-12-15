@@ -109,6 +109,7 @@ INDEX_MAPPINGS: dict[str, dict] = {
                 "summary_failed_at": {"type": "date"},
                 "category": {"type": "keyword"},
                 "subcategory": {"type": "keyword"},
+                "category_engine": {"type": "keyword"},
                 "interest_score": {"type": "float"},
                 "interest_reasoning": {"type": "text"},
                 "transcript": {"type": "object", "enabled": False},
@@ -153,6 +154,7 @@ INDEX_MAPPINGS: dict[str, dict] = {
                 "summary_failed_at": {"type": "date"},
                 "category": {"type": "keyword"},
                 "subcategory": {"type": "keyword"},
+                "category_engine": {"type": "keyword"},
                 "interest_score": {"type": "float"},
                 "interest_reasoning": {"type": "text"},
                 "transcript": {

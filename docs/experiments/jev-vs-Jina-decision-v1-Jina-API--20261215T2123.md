@@ -6,7 +6,7 @@ Run `jev-vs-Jina-decision-v1-Jina-API--20261215T2123`, started 2026-12-15 21:23 
 
 | | |
 |---|---|
-| Items | 1000 items from the earlier run `jev-vs-Jina-decision-v1-fiddynix--20261215T2043`, so both runs cover identical items |
+| Items | 1000 items from the earlier run `jev-vs-Jina-decision-v1-local-5090-before-fix--20261215T2043`, so both runs cover identical items |
 | Jev | `~typesafe/jev-latest` via OpenRouter decisions API, re-run live through production `classify_content` |
 | Candidate | `jina-decision-v1` via decisions API at `https://api.jina.ai/v1/decisions` |
 | Judge | Hermes `profile default`, profile `aitube`, blind, A/B order randomized per item |

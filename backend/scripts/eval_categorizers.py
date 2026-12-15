@@ -131,7 +131,8 @@ async def run(args: argparse.Namespace, out: Path) -> None:
                 "concurrency": args.concurrency,
                 "judge_identical": args.judge_identical,
                 "jev": {"model": settings.jev_model, "timeout_s": settings.jev_timeout_seconds},
-                "candidate": {**candidate.describe(), "label": args.label or candidate.model},
+                "candidate": {**candidate.describe(), "label": args.label or candidate.model,
+                              "endpoint_label": args.endpoint_label},
                 "judge": {"engine": "hermes -z", "profile": settings.hermes_profile,
                           "model": args.judge_model or "profile default"},
                 "taxonomy": categories,
@@ -243,7 +244,8 @@ def build_report(records: list[dict[str, Any]], meta: dict[str, Any]) -> str:
                                   if meta.get("items_from") else "most recently discovered items Jev had already categorized |"))
     L.append(f"| Jev | `{meta['jev']['model']}` via OpenRouter decisions API, re-run live through production `classify_content` |")
     c = meta["candidate"]
-    L.append(f"| Candidate | `{c['model']}` via {c['api']} API at `{c['url']}`"
+    where = c.get("endpoint_label") or f"`{c['url']}`"
+    L.append(f"| Candidate | `{c['model']}` via {c['api']} API at {where}"
              + (" (JSON-schema constrained)" if c['api'] == "chat" and c.get("json_schema") else "") + " |")
     L.append(f"| Judge | Hermes `{meta['judge']['model']}`, profile `{meta['judge']['profile']}`, blind, A/B order randomized per item |")
     L.append(f"| Judged | {'every item' if meta['judge_identical'] else 'only items where the two labelings differ'} |")
@@ -438,6 +440,8 @@ def main() -> None:
     ap.add_argument("--candidate-model", default=None)
     ap.add_argument("--candidate-api-key", default=None)
     ap.add_argument("--label", default=None, help="name for the candidate in the report (default: model)")
+    ap.add_argument("--endpoint-label", default=None,
+                    help="how the report names the candidate's endpoint instead of its URL (e.g. 'local RTX 5090')")
     ap.add_argument("--no-schema", action="store_true", help="chat API: don't send a JSON-schema response_format")
     ap.add_argument("--max-tokens", type=int, default=1024, help="chat API: room for reasoning models to think")
     ap.add_argument("--judge-model", default="",

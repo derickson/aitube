@@ -5,7 +5,7 @@ module is experiment-only: nothing in the ingest path imports it, and AI Tube's
 production categorization stays on Jev (content_classifier.classify_content).
 
 Per item:
-  1. Jev classifies it live, through the production `classify_content` (same retries
+  1. Jev classifies it live, through the production `classify_content(engine="jev")` (same retries
      and timeout as ingest), so its latency is what production sees.
   2. The candidate classifies the same title/description/summary against the same
      taxonomy snapshot, via one of two API shapes:
@@ -83,7 +83,8 @@ def _resolve(categories: list[dict[str, Any]], cat_slug: Any, sub_slug: Any,
 async def run_jev(item: dict[str, Any]) -> dict[str, Any]:
     title, description, summary = item_text(item)
     t0 = time.perf_counter()
-    fields, error = await content_classifier.classify_content(title, description, summary)
+    # Pinned to Jev: production's default engine may be something else (see category_engine).
+    fields, error = await content_classifier.classify_content(title, description, summary, engine="jev")
     ms = round((time.perf_counter() - t0) * 1000, 1)
     if not fields:
         return _result(latency_ms=ms, error=error or "no answer")
@@ -266,13 +267,7 @@ class CandidateClassifier:
         from backend.app.services.elasticsearch import get_es_client
 
         payload = content_classifier._build_payload(title, description, summary, categories)
-        body = {
-            "input": json.dumps(payload["state"], ensure_ascii=False),
-            "task_settings": {"questions": {
-                name: {"type": q["type"], "instructions": q["instructions"], "choices": q["criteria"]}
-                for name, q in payload["questions"].items()
-            }},
-        }
+        body = content_classifier.eis_request_body(payload)
         resp = await get_es_client().options(request_timeout=self.timeout).perform_request(
             "POST", f"/_inference/decision/{self.url}",
             headers={"accept": "application/json", "content-type": "application/json"}, body=body,

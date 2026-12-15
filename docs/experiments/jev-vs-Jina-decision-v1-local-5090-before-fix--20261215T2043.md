@@ -1,6 +1,6 @@
-# Categorizer experiment: Jev vs Jina decision v1 (fiddynix)
+# Categorizer experiment: Jev vs Jina decision v1 (local 5090, before fix)
 
-Run `jev-vs-Jina-decision-v1-fiddynix--20261215T2043`, started 2026-12-15 20:43 UTC. Offline only: AI Tube's ingest path still categorizes with Jev.
+Run `jev-vs-Jina-decision-v1-local-5090-before-fix--20261215T2043`, started 2026-12-15 20:43 UTC. Offline only: AI Tube's ingest path still categorizes with Jev.
 
 ## Setup
 
@@ -8,39 +8,41 @@ Run `jev-vs-Jina-decision-v1-fiddynix--20261215T2043`, started 2026-12-15 20:43 
 |---|---|
 | Items | 1000 most recently discovered items Jev had already categorized |
 | Jev | `~typesafe/jev-latest` via OpenRouter decisions API, re-run live through production `classify_content` |
-| Candidate | `jina-decision-v1-nvfp4` via decisions API at `http://fiddynix:8008/v1/decisions` |
+| Candidate | `jina-decision-v1-nvfp4` via decisions API at a local RTX 5090 (`/v1/decisions`) |
 | Judge | Hermes `profile default`, profile `aitube`, blind, A/B order randomized per item |
 | Judged | only items where the two labelings differ |
 | Concurrency | 4 items in flight (latencies are under that load) |
 | Taxonomy | 10 categories, 16 topics |
 
-> **Latency caveat.** The main latency table was measured with 4 items in flight, which queues requests on fiddynix's single GPU (p50 4.0 s). Measured one request at a time on 50 items spread across the sample: Jev p50 153 ms (mean 163, p90 219, max 330); fiddynix p50 1,400 ms (mean 1,402, p90 1,413, max 1,506). fiddynix's time is nearly constant whatever the input length, which suggests a fixed per-request cost in the server rather than prompt processing.
+> **Superseded.** This run predates a fix to the local server; see the rerun `jev-vs-Jina-decision-v1-local-5090--20261215T2142` for current numbers.
 
-> Two items originally failed on fiddynix with a message-less connection error that the first version of the script recorded as an empty answer; they were re-run individually (both models then agreed on both) before this report was built.
+> **Latency caveat.** The main latency table was measured with 4 items in flight, which queues requests on the local server's single GPU (p50 4.0 s). Measured one request at a time on 50 items spread across the sample: Jev p50 153 ms (mean 163, p90 219, max 330); the local 5090 p50 1,400 ms (mean 1,402, p90 1,413, max 1,506). the local server's time is nearly constant whatever the input length, which suggests a fixed per-request cost in the server rather than prompt processing.
+
+> Two items originally failed on the local 5090 with a message-less connection error that the first version of the script recorded as an empty answer; they were re-run individually (both models then agreed on both) before this report was built.
 
 ## Headline
 
-- **Both models answered** on 1000 of 1000 items (Jev failed 0, Jina decision v1 (fiddynix) failed 0).
+- **Both models answered** on 1000 of 1000 items (Jev failed 0, Jina decision v1 (local 5090, before fix) failed 0).
 - **Same category:** 918 / 1000 (91.8%). **Same category and topic:** 841 (84.1%).
-- **Judge on the 159 disagreements it ruled on:** Jina decision v1 (fiddynix) better 57 (35.8%), Jev better 101 (63.5%), tie 1 (0.6%).
-  - Different category: Jina decision v1 (fiddynix) 26, Jev 55, tie 1 (of 82).
-  - Same category, different topic: Jina decision v1 (fiddynix) 31, Jev 46, tie 0 (of 77).
-- **Jina decision v1 (fiddynix) at least as good as Jev** (identical, judged better, or tie): 899 / 1000 (89.9%).
-- **Judged acceptable** on disputed items (159): Jev 84.9%, Jina decision v1 (fiddynix) 66.7%.
+- **Judge on the 159 disagreements it ruled on:** Jina decision v1 (local 5090, before fix) better 57 (35.8%), Jev better 101 (63.5%), tie 1 (0.6%).
+  - Different category: Jina decision v1 (local 5090, before fix) 26, Jev 55, tie 1 (of 82).
+  - Same category, different topic: Jina decision v1 (local 5090, before fix) 31, Jev 46, tie 0 (of 77).
+- **Jina decision v1 (local 5090, before fix) at least as good as Jev** (identical, judged better, or tie): 899 / 1000 (89.9%).
+- **Judged acceptable** on disputed items (159): Jev 84.9%, Jina decision v1 (local 5090, before fix) 66.7%.
 
 ## Latency (ms)
 
 | | n | mean | p50 | p90 | p99 | max |
 |---|---|---|---|---|---|---|
 | Jev | 1000 | 179 | 161 | 246 | 393 | 1,444 |
-| Jina decision v1 (fiddynix) | 1000 | 4,257 | 4,022 | 5,363 | 5,410 | 5,417 |
+| Jina decision v1 (local 5090, before fix) | 1000 | 4,257 | 4,022 | 5,363 | 5,410 | 5,417 |
 | Hermes judge | 159 | 6,433 | 6,395 | 8,242 | 13,457 | 14,059 |
 
-Per item, Jina decision v1 (fiddynix) minus Jev: median +3,884 ms; Jina decision v1 (fiddynix) was faster on 0 of 1000 items (0.0%).
+Per item, Jina decision v1 (local 5090, before fix) minus Jev: median +3,884 ms; Jina decision v1 (local 5090, before fix) was faster on 0 of 1000 items (0.0%).
 
 ## By Jev's category
 
-| Jev category | items | same category | same cat + topic | Jina decision v1 (fiddynix) better | Jev better | tie |
+| Jev category | items | same category | same cat + topic | Jina decision v1 (local 5090, before fix) better | Jev better | tie |
 |---|---|---|---|---|---|---|
 | Tabletop RPG | 60 | 100.0% | 100.0% | 0 | 0 | 0 |
 | AI and Software | 572 | 96.7% | 83.2% | 32 | 64 | 0 |
@@ -55,7 +57,7 @@ Per item, Jina decision v1 (fiddynix) minus Jev: median +3,884 ms; Jina decision
 
 ## Confusion matrix
 
-Rows: Jev's category. Columns: Jina decision v1 (fiddynix)'s category.
+Rows: Jev's category. Columns: Jina decision v1 (local 5090, before fix)'s category.
 
 | Jev \ cand | TR | AAS | GAT | N | Hum | SFAF | FAV | L | VE | His |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -78,7 +80,7 @@ Where both picked a category that has topics (553 items), they chose the same to
 
 Most common topic disagreements:
 
-| Jev topic | Jina decision v1 (fiddynix) topic | items |
+| Jev topic | Jina decision v1 (local 5090, before fix) topic | items |
 |---|---|---|
 | Search, RAG & Vector DBs | Software Engineering & DevOps | 9 |
 | Coding Agents & Software Factories | Agents & Harness Engineering | 8 |
@@ -96,11 +98,11 @@ Most common topic disagreements:
 | Evals & Observability | Agents & Harness Engineering | 2 |
 | Inference & GPU Infrastructure | Coding Agents & Software Factories | 1 |
 
-## Jina decision v1 (fiddynix) confidence
+## Jina decision v1 (local 5090, before fix) confidence
 
 Its probability for the category it chose. If wins against Jev concentrate in the high buckets, the confidence could be used to choose between the two models per item.
 
-| Confidence | items | same category as Jev | Jina decision v1 (fiddynix) better | Jev better | tie |
+| Confidence | items | same category as Jev | Jina decision v1 (local 5090, before fix) better | Jev better | tie |
 |---|---|---|---|---|---|
 | 0.95–1.00 | 634 | 99.7% | 31 | 35 | 0 |
 | 0.80–0.95 | 150 | 93.3% | 3 | 19 | 0 |
@@ -113,7 +115,7 @@ Jev's live answer matched the category already stored on the item 991 / 1000 tim
 
 ## Disagreements
 
-| # | Title | Jev | Jina decision v1 (fiddynix) | Verdict | Judge's rationale |
+| # | Title | Jev | Jina decision v1 (local 5090, before fix) | Verdict | Judge's rationale |
 |---|---|---|---|---|---|
 | 1 | Fyre and Doomsday | History | Film and Video | jev | The content explores and explains the historical Fyre Festival disaster as a cautionary case study. It is not about filmmaking, video production, or film/TV criticism, so Film and Video is not reasonable. |
 | 2 | Set up an Amazon S3 dataset in Kibana, with no JSON and no Dev Tools | AI and Software / Search, RAG & Vector DBs | AI and Software / Software Engineering & DevOps | candidate | The content is a technical tutorial on Kibana, Elasticsearch, S3 data federation, and cross-system querying, which fits databases and cloud software engineering. It is not primarily about search, RAG, embeddings, or vector databases. |
@@ -277,9 +279,9 @@ Jev's live answer matched the category already stored on the item 991 / 1000 tim
 
 ## Every item
 
-<details><summary>All 1000 items (Jev and Jina decision v1 (fiddynix) labelings, verdict, latency)</summary>
+<details><summary>All 1000 items (Jev and Jina decision v1 (local 5090, before fix) labelings, verdict, latency)</summary>
 
-| # | Title | Type | Jev | Jina decision v1 (fiddynix) | Verdict | Jev ms | Jina decision v1 (fiddynix) ms |
+| # | Title | Type | Jev | Jina decision v1 (local 5090, before fix) | Verdict | Jev ms | Jina decision v1 (local 5090, before fix) ms |
 |---|---|---|---|---|---|---|---|
 | 1 | Our Agents Shipped 6,000 PRs. Now They Build Features — Alex Lebedev, PostHog | video | AI and Software / Coding Agents & Software Factories | AI and Software / Coding Agents & Software Factories | same | 305 | 4,963 |
 | 2 | Introducing Lyria 4 in Google Flow Music | article | AI and Software / Generative Media | AI and Software / Generative Media | same | 259 | 2,553 |
