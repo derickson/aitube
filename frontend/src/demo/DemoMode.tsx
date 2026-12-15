@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { setApiDemoMode, setApiZenMode } from "../api/client";
+import { setApiDemoMode, setApiNoVideoMode, setApiZenMode } from "../api/client";
 
 // Demo Mode restricts the whole site to the work-safe "AI and Software" category;
 // Zen Mode is the inverse and hides that category (the backend does the filtering —
@@ -7,6 +7,27 @@ import { setApiDemoMode, setApiZenMode } from "../api/client";
 // on doesn't change what the site shows anywhere else, and they're mutually exclusive.
 const DEMO_KEY = "aitube-demo-mode";
 const ZEN_KEY = "aitube-zen-mode";
+// No Video Mode hides all video (YouTube, Corridor) and combines with either of the
+// above. Until the user flips it, it defaults to on for phones and tablets.
+const NO_VIDEO_KEY = "aitube-no-video";
+
+function isMobileDevice(): boolean {
+  try {
+    return window.matchMedia("(max-width: 768px), (hover: none) and (pointer: coarse)").matches;
+  } catch {
+    return false;
+  }
+}
+
+function readNoVideo(): boolean {
+  try {
+    const v = localStorage.getItem(NO_VIDEO_KEY);
+    if (v === "1" || v === "0") return v === "1";
+  } catch {
+    // fall through to the device default
+  }
+  return isMobileDevice();
+}
 
 function readStored(key: string): boolean {
   try {
@@ -31,12 +52,16 @@ const initialDemo = readStored(DEMO_KEY);
 const initialZen = !initialDemo && readStored(ZEN_KEY);
 setApiDemoMode(initialDemo);
 setApiZenMode(initialZen);
+const initialNoVideo = readNoVideo();
+setApiNoVideoMode(initialNoVideo);
 
 interface DemoModeValue {
   demoMode: boolean;
   zenMode: boolean;
   setDemoMode: (on: boolean) => void;
   setZenMode: (on: boolean) => void;
+  noVideoMode: boolean;
+  setNoVideoMode: (on: boolean) => void;
 }
 
 const DemoModeContext = createContext<DemoModeValue>({
@@ -44,11 +69,20 @@ const DemoModeContext = createContext<DemoModeValue>({
   zenMode: false,
   setDemoMode: () => {},
   setZenMode: () => {},
+  noVideoMode: false,
+  setNoVideoMode: () => {},
 });
 
 export function DemoModeProvider({ children }: { children: ReactNode }) {
   const [demoMode, setDemoState] = useState(initialDemo);
   const [zenMode, setZenState] = useState(initialZen);
+  const [noVideoMode, setNoVideoState] = useState(initialNoVideo);
+
+  const setNoVideoMode = useCallback((on: boolean) => {
+    setApiNoVideoMode(on);
+    store(NO_VIDEO_KEY, on);
+    setNoVideoState(on);
+  }, []);
 
   const setDemoMode = useCallback((on: boolean) => {
     setApiDemoMode(on);
@@ -73,7 +107,7 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <DemoModeContext.Provider value={{ demoMode, zenMode, setDemoMode, setZenMode }}>
+    <DemoModeContext.Provider value={{ demoMode, zenMode, setDemoMode, setZenMode, noVideoMode, setNoVideoMode }}>
       {children}
     </DemoModeContext.Provider>
   );

@@ -14,6 +14,13 @@ export function setApiZenMode(on: boolean): void {
   zenMode = on;
 }
 
+// No Video Mode hides YouTube/Corridor videos everywhere (on by default on mobile).
+let noVideoMode = false;
+
+export function setApiNoVideoMode(on: boolean): void {
+  noVideoMode = on;
+}
+
 export async function apiFetch<T>(
   path: string,
   options?: RequestInit,
@@ -24,6 +31,7 @@ export async function apiFetch<T>(
       "Content-Type": "application/json",
       ...(demoMode ? { "X-Demo-Mode": "1" } : {}),
       ...(zenMode ? { "X-Zen-Mode": "1" } : {}),
+      ...(noVideoMode ? { "X-No-Video": "1" } : {}),
       ...options?.headers,
     },
   });

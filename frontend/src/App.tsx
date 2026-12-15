@@ -23,7 +23,7 @@ import type { Theme } from "./theme/theme";
 
 function AppContent() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const { demoMode, zenMode } = useDemoMode();
+  const { demoMode, zenMode, noVideoMode } = useDemoMode();
   const { active: detoxActive } = useDetox();
 
   useEffect(() => {
@@ -62,15 +62,16 @@ function AppContent() {
           <NavLink to="/search/">Search</NavLink>
           <NavLink to="/topic-flow/">Topic Flow</NavLink>
           <NavLink to="/embeddings/">Embeddings</NavLink>
-          <NavLink to="/prediction/">Prediction</NavLink>
+          {/* Predictions are video-only, so there's nothing to show in No Video Mode. */}
+          {!noVideoMode && <NavLink to="/prediction/">Prediction</NavLink>}
         </nav>
         <ThemeToggle theme={theme} onToggle={handleToggle} />
         <SettingsMenu />
       </header>
       <main>
-        {/* Keyed on Demo/Zen Mode so flipping them remounts the current page, which
-            refetches everything under the new scope. */}
-        <Routes key={demoMode ? "demo" : zenMode ? "zen" : "full"}>
+        {/* Keyed on Demo/Zen/No Video Mode so flipping them remounts the current page,
+            which refetches everything under the new scope. */}
+        <Routes key={`${demoMode ? "demo" : zenMode ? "zen" : "full"}${noVideoMode ? "-novideo" : ""}`}>
           <Route path="/" element={<Timeline />} />
           <Route path="/search/" element={<Search />} />
           <Route path="/search-explain/" element={<SearchExplain />} />

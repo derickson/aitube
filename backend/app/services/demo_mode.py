@@ -8,9 +8,15 @@ existing truthiness checks mean "some scope is active".
 Demo Mode is a per-browser toggle in the frontend's settings menu. While it's
 on, the frontend's fetch wrapper sends `X-Demo-Mode: 1` on every API call, and
 each router that reads content items takes the `DemoMode` dependency and ANDs
-`demo_filter()` into its query, so the whole site (timeline, search, predictions,
+`demo_filters()` into its query, so the whole site (timeline, search, predictions,
 topic flow, embeddings, subscriptions, analytics) only ever shows the work-safe
 "AI and Software" category (content_classifier.DEMO_CATEGORY_SLUG).
+
+No Video Mode (`X-No-Video: 1`) is independent of the two and combines with
+either: it hides every `type: "video"` item (YouTube and Corridor). The frontend
+turns it on by default on phones and tablets. A combined mode is encoded in the
+same string, e.g. "demo+novideo" or just "novideo", so `demo` stays hashable for
+cache keys and truthy whenever any scope is active.
 
 It's a presentation filter, not access control: the header is trivially
 settable, and the perimeter is nginx basic-auth as for the rest of the API.
@@ -24,34 +30,42 @@ from fastapi import Depends, Header
 from backend.app.services.content_classifier import demo_category_label
 
 
+NO_VIDEO = "novideo"
+
+
 def _demo_mode(
     x_demo_mode: Annotated[str | None, Header()] = None,
     x_zen_mode: Annotated[str | None, Header()] = None,
+    x_no_video: Annotated[str | None, Header()] = None,
 ) -> str | None:
+    parts = []
     if x_demo_mode == "1":
-        return "demo"
-    if x_zen_mode == "1":
-        return "zen"
-    return None
+        parts.append("demo")
+    elif x_zen_mode == "1":
+        parts.append("zen")
+    if x_no_video == "1":
+        parts.append(NO_VIDEO)
+    return "+".join(parts) or None
 
 
 DemoMode = Annotated[str | None, Depends(_demo_mode)]
 
 
-async def demo_filter(demo: str | None) -> dict[str, Any] | None:
-    """The ES filter clause for Demo/Zen Mode, or None when neither is on."""
-    if not demo:
-        return None
-    clause = {"term": {"category": await demo_category_label()}}
-    if demo == "zen":
-        return {"bool": {"must_not": [clause]}}
-    return clause
+def _modes(demo: str | None) -> set[str]:
+    return set(demo.split("+")) if demo else set()
 
 
 async def demo_filters(demo: str | None) -> list[dict[str, Any]]:
-    """demo_filter as a list, for splatting into a bool `filter` array."""
-    clause = await demo_filter(demo)
-    return [clause] if clause else []
+    """The ES filter clauses for the active scope, for splatting into a bool
+    `filter` array; empty when no scope is on."""
+    modes = _modes(demo)
+    clauses: list[dict[str, Any]] = []
+    if "demo" in modes or "zen" in modes:
+        clause = {"term": {"category": await demo_category_label()}}
+        clauses.append({"bool": {"must_not": [clause]}} if "zen" in modes else clause)
+    if NO_VIDEO in modes:
+        clauses.append({"bool": {"must_not": [{"term": {"type": "video"}}]}})
+    return clauses
 
 
 # A clustering run spans the whole corpus, and a cluster's label (top terms) describes
@@ -77,8 +91,11 @@ def count_by_cluster(cluster_ids: list[str | None]) -> dict[str, int]:
 
 
 async def in_demo_scope(demo: str | None, source: dict[str, Any]) -> bool:
-    """Whether an already-fetched content item may be shown under Demo/Zen Mode."""
-    if not demo:
-        return True
-    is_demo_category = source.get("category") == await demo_category_label()
-    return is_demo_category if demo == "demo" else not is_demo_category
+    """Whether an already-fetched content item may be shown under the active scope."""
+    modes = _modes(demo)
+    if NO_VIDEO in modes and source.get("type") == "video":
+        return False
+    if "demo" in modes or "zen" in modes:
+        is_demo_category = source.get("category") == await demo_category_label()
+        return is_demo_category if "demo" in modes else not is_demo_category
+    return True

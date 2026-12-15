@@ -20,7 +20,7 @@ function GearIcon() {
 
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
-  const { demoMode, setDemoMode, zenMode, setZenMode } = useDemoMode();
+  const { demoMode, setDemoMode, zenMode, setZenMode, noVideoMode, setNoVideoMode } = useDemoMode();
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const close = useCallback(() => setOpen(false), []);
@@ -80,6 +80,20 @@ export function SettingsMenu() {
               className="settings-switch"
               checked={zenMode}
               onChange={(e) => setZenMode(e.target.checked)}
+            />
+          </label>
+          <label
+            className="settings-switch-row"
+            role="menuitemcheckbox"
+            aria-checked={noVideoMode}
+            title="Hide YouTube and other video across the whole site (on by default on mobile)"
+          >
+            <span>No Video</span>
+            <input
+              type="checkbox"
+              className="settings-switch"
+              checked={noVideoMode}
+              onChange={(e) => setNoVideoMode(e.target.checked)}
             />
           </label>
           <div className="settings-divider" role="separator" />

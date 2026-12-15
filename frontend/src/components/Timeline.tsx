@@ -130,7 +130,7 @@ export function Timeline() {
   }, []);
   // In Demo Mode the backend restricts everything to one category, so the
   // Category facet would be a single bucket — hide it and its filter.
-  const { demoMode } = useDemoMode();
+  const { demoMode, noVideoMode } = useDemoMode();
 
   const consumedFilterRef = useRef<"true" | "false" | "">("false");
   const interestFilterRef = useRef<"up" | "down" | "none" | "">("");
@@ -343,7 +343,7 @@ export function Timeline() {
             >
               <span>All</span><span className="facet-count">{total}</span>
             </button>
-            {(["video", "corridor", "podcast_episode", "article"] as DisplayType[]).map((t) => (
+            {((noVideoMode ? ["podcast_episode", "article"] : ["video", "corridor", "podcast_episode", "article"]) as DisplayType[]).map((t) => (
               <button
                 key={t}
                 className={`facet-item facet-type-${t === "video" ? "youtube_channel" : t === "corridor" ? "corridor_show" : t === "podcast_episode" ? "podcast" : "rss"}${typeFilter === t ? " active" : ""}`}
