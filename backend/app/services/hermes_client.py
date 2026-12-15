@@ -80,6 +80,20 @@ def looks_like_error_response(text: str) -> tuple[str, SummaryErrorCode] | None:
     return None
 
 
+def looks_like_transport_error(text: str) -> tuple[str, SummaryErrorCode] | None:
+    """The subset of `looks_like_error_response` that holds for *any* prompt, not just
+    summaries: an empty body, or an upstream API error that `hermes -z` printed to
+    stdout with exit 0. Used for short-answer prompts (judge verdicts, labels), where
+    the summary length floor and refusal phrases would reject legitimate replies.
+    """
+    stripped = (text or "").strip()
+    if not stripped:
+        return "empty response", SummaryErrorCode.EMPTY_RESPONSE
+    if _API_ERROR_RE.match(stripped) or stripped.startswith("API call failed"):
+        return stripped[:300], SummaryErrorCode.UPSTREAM_HTTP_ERROR
+    return None
+
+
 def _build_remote_command(use_model: str) -> str:
     """Build the remote `hermes` invocation. The prompt arrives on stdin via $(cat);
     only the (trusted, simple) profile/model values are interpolated, and they're quoted.
@@ -98,9 +112,14 @@ def _build_remote_command(use_model: str) -> str:
 
 
 async def run_oneshot(
-    prompt: str, *, model: str | None = None
+    prompt: str, *, model: str | None = None, check_summary: bool = True
 ) -> tuple[str | None, str | None, SummaryErrorCode | None]:
     """Send `prompt` to `hermes -z` over SSH; return (response_text, error, error_code).
+
+    `check_summary=True` (the default, used by the summarizer) rejects anything that
+    can't be a summary — see `looks_like_error_response`. Pass False for short-answer
+    prompts (an LLM-judge verdict, a label): only empty output and in-band upstream
+    API errors are rejected then.
 
     response_text is None (not raised) for every failure mode — disabled, connect/timeout,
     non-zero exit, empty output — so summarizer can fall back to Haiku cleanly. `error` carries
@@ -152,7 +171,7 @@ async def run_oneshot(
         return None, err_text or f"ssh exited {proc.returncode}", SummaryErrorCode.SSH_ERROR
 
     text = stdout.decode(errors="replace").strip()
-    failure = looks_like_error_response(text)
+    failure = looks_like_error_response(text) if check_summary else looks_like_transport_error(text)
     if failure:
         detail, code = failure
         logger.warning("Hermes returned no usable summary (exit 0): %s", detail[:200])

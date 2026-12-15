@@ -44,6 +44,15 @@ uv run python -m backend.scripts.backfill_categories --missing-subcategory
 HERMES_ENABLED=true uv run python -m backend.scripts.eval_summarizers --n 30
 ```
 
+**Evaluating categorizers (Jev vs a candidate, Hermes-judged; offline, never on the ingest path):**
+```bash
+uv run python -m backend.scripts.eval_categorizers --n 1000 --label "Jina decision v1 (fiddynix)"   # candidate from CANDIDATE_CLASSIFIER_* in .env
+uv run python -m backend.scripts.eval_categorizers --candidate-api chat --candidate-url <base>/v1 --candidate-model <m>  # any OpenAI-compatible server
+uv run python -m backend.scripts.eval_categorizers --resume evals/categorizers/<run>.jsonl ...   # continue a run
+uv run python -m backend.scripts.eval_categorizers --report-only evals/categorizers/<run>.jsonl  # rebuild report
+```
+The fiddynix candidate (`jina-decision-v1-nvfp4`, `POST http://fiddynix:8008/v1/decisions`, no auth, health at `/healthz`) speaks the Jev decisions contract but returns answers at the top level rather than under `answers`; the adapter accepts both and records its per-answer probability as `confidence`. `--candidate-api elastic` uses the cluster's own `_inference/decision/.jina-decision-v1_decision` endpoint (EIS; state sent as a JSON string `input`, questions under `task_settings`, options as `choices`); `--items-from <run>.jsonl` reruns exactly an earlier run's items. Results so far: `docs/experiments/categorizer-comparison-2026-12-15.md`. Records/CSV go to `evals/categorizers/` (gitignored); the markdown report to `docs/experiments/`. The judge uses `--judge-model` (default: the `aitube` Hermes profile's own model), not `HERMES_MODEL`.
+
 ## Architecture
 
 AITube is a self-hosted feed reader that unifies YouTube, podcasts, and RSS into a single timeline with AI-powered summaries and interest scoring.

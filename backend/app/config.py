@@ -55,6 +55,16 @@ class Settings(BaseSettings):
     jev_model: str = "~typesafe/jev-latest"
     jev_timeout_seconds: int = 15
 
+    # Candidate categorizer for the offline Jev-vs-candidate experiment
+    # (services/category_eval.py, scripts/eval_categorizers.py). Never used by the
+    # ingest path. api: "chat" (OpenAI-compatible base URL, e.g. http://fiddynix:8000/v1)
+    # or "decisions" (Jev-style endpoint, full URL).
+    candidate_classifier_api: str = "chat"
+    candidate_classifier_url: str = ""
+    candidate_classifier_model: str = ""
+    candidate_classifier_api_key: str = ""
+    candidate_classifier_timeout_seconds: int = 60
+
     # Topic-flow clustering (Jina task=clustering embeddings)
     jina_api_key: str = ""
     jina_embeddings_url: str = "https://api.jina.ai/v1/embeddings"
