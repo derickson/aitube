@@ -1,5 +1,13 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { setApiDemoMode, setApiNoVideoMode, setApiZenMode } from "../api/client";
+import {
+  readChangedAt,
+  readSchedule,
+  scheduledState,
+  storeChangedAt,
+  storeSchedule,
+  type NoVideoSchedule,
+} from "./noVideoSchedule";
 
 // Demo Mode restricts the whole site to the work-safe "AI and Software" category;
 // Zen Mode is the inverse and hides that category (the backend does the filtering —
@@ -52,7 +60,21 @@ const initialDemo = readStored(DEMO_KEY);
 const initialZen = !initialDemo && readStored(ZEN_KEY);
 setApiDemoMode(initialDemo);
 setApiZenMode(initialZen);
-const initialNoVideo = readNoVideo();
+// The No Video schedule defaults to on except on phones/tablets, where No Video
+// itself is already on by default and a daytime "off" event would undo that.
+const initialSchedule = readSchedule(!isMobileDevice());
+
+// Apply any scheduled event that happened while this browser was closed.
+function applySchedule(s: NoVideoSchedule, current: boolean): boolean {
+  const now = Date.now();
+  const next = scheduledState(s, readChangedAt(), now);
+  if (next === null) return current;
+  store(NO_VIDEO_KEY, next);
+  storeChangedAt(now);
+  return next;
+}
+
+const initialNoVideo = applySchedule(initialSchedule, readNoVideo());
 setApiNoVideoMode(initialNoVideo);
 
 interface DemoModeValue {
@@ -62,6 +84,8 @@ interface DemoModeValue {
   setZenMode: (on: boolean) => void;
   noVideoMode: boolean;
   setNoVideoMode: (on: boolean) => void;
+  noVideoSchedule: NoVideoSchedule;
+  setNoVideoSchedule: (s: NoVideoSchedule) => void;
 }
 
 const DemoModeContext = createContext<DemoModeValue>({
@@ -71,18 +95,55 @@ const DemoModeContext = createContext<DemoModeValue>({
   setZenMode: () => {},
   noVideoMode: false,
   setNoVideoMode: () => {},
+  noVideoSchedule: initialSchedule,
+  setNoVideoSchedule: () => {},
 });
 
 export function DemoModeProvider({ children }: { children: ReactNode }) {
   const [demoMode, setDemoState] = useState(initialDemo);
   const [zenMode, setZenState] = useState(initialZen);
   const [noVideoMode, setNoVideoState] = useState(initialNoVideo);
+  const [noVideoSchedule, setScheduleState] = useState(initialSchedule);
+  const noVideoRef = useRef(noVideoMode);
+  noVideoRef.current = noVideoMode;
 
+  // A manual flip: it sticks until the next scheduled event.
   const setNoVideoMode = useCallback((on: boolean) => {
     setApiNoVideoMode(on);
     store(NO_VIDEO_KEY, on);
+    storeChangedAt(Date.now());
     setNoVideoState(on);
   }, []);
+
+  // Saving the schedule means "follow it from now", so it overrides an earlier
+  // manual flip and the current scheduled state applies right away.
+  const setNoVideoSchedule = useCallback((s: NoVideoSchedule) => {
+    storeSchedule(s);
+    storeChangedAt(0);
+    setScheduleState(s);
+  }, []);
+
+  // Catch scheduled events while the page is open (and when the tab wakes up).
+  useEffect(() => {
+    const check = () => {
+      const next = applySchedule(noVideoSchedule, noVideoRef.current);
+      if (next !== noVideoRef.current) {
+        setApiNoVideoMode(next);
+        noVideoRef.current = next;
+        setNoVideoState(next);
+      }
+    };
+    check();
+    const id = setInterval(check, 30_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [noVideoSchedule]);
 
   const setDemoMode = useCallback((on: boolean) => {
     setApiDemoMode(on);
@@ -107,7 +168,16 @@ export function DemoModeProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <DemoModeContext.Provider value={{ demoMode, zenMode, setDemoMode, setZenMode, noVideoMode, setNoVideoMode }}>
+    <DemoModeContext.Provider value={{
+        demoMode,
+        zenMode,
+        setDemoMode,
+        setZenMode,
+        noVideoMode,
+        setNoVideoMode,
+        noVideoSchedule,
+        setNoVideoSchedule,
+      }}>
       {children}
     </DemoModeContext.Provider>
   );

@@ -13,6 +13,7 @@ import { WatchTimePage } from "./components/WatchTimePage";
 import { EngagementPage } from "./components/EngagementPage";
 import { CategorySettingsPage } from "./components/CategorySettingsPage";
 import { DetoxPage } from "./components/DetoxPage";
+import { NoVideoSchedulePage } from "./components/NoVideoSchedulePage";
 import { NotFound } from "./components/NotFound";
 import { ThemeToggle } from "./theme/ThemeToggle";
 import { SettingsMenu } from "./components/SettingsMenu";
@@ -85,6 +86,7 @@ function AppContent() {
           <Route path="/engagement/" element={<EngagementPage />} />
           <Route path="/category-settings/" element={<CategorySettingsPage />} />
           <Route path="/detox/" element={<DetoxPage />} />
+          <Route path="/no-video-schedule/" element={<NoVideoSchedulePage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

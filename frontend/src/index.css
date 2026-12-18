@@ -3646,3 +3646,45 @@ a.demo-badge {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* No Video Schedule page (reuses the .detox-page layout) */
+
+.no-video-schedule-row {
+  margin-top: 1rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.no-video-schedule-times {
+  border: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.no-video-schedule-times:disabled {
+  opacity: 0.5;
+}
+
+.no-video-schedule-times label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.no-video-schedule-times input[type="time"] {
+  background: var(--bg-secondary, transparent);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+}
+
+.no-video-schedule-status {
+  margin: 1.25rem 0 1rem;
+  color: var(--text-secondary);
+}

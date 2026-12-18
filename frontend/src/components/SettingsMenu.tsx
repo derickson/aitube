@@ -86,7 +86,7 @@ export function SettingsMenu() {
             className="settings-switch-row"
             role="menuitemcheckbox"
             aria-checked={noVideoMode}
-            title="Hide YouTube and other video across the whole site (on by default on mobile)"
+            title="Hide YouTube and other video across the whole site (on by default on mobile; also follows the No Video Schedule)"
           >
             <span>No Video</span>
             <input
@@ -114,6 +114,9 @@ export function SettingsMenu() {
           </NavLink>
           <NavLink to="/category-settings/" role="menuitem" onClick={close}>
             Category Settings
+          </NavLink>
+          <NavLink to="/no-video-schedule/" role="menuitem" onClick={close}>
+            No Video Schedule
           </NavLink>
           <NavLink to="/detox/" role="menuitem" onClick={close}>
             Dopamine Detox
