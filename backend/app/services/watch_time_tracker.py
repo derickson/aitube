@@ -12,7 +12,10 @@ MAX_TRACKED_ITEMS = 1000
 # Frontend pings every 5s; cap a bit above that so a seek/scrub jump (or a
 # resume from a previously-stored position) can't get counted as watched time.
 MAX_DELTA_SECONDS = 15.0
-KNOWN_TYPES = ("youtube_channel", "podcast", "rss")
+# Content item `type` values (what the playback router passes in). Before
+# 2026-12-19 this listed subscription types instead, which never matched, so
+# older hours have an empty `by_type`.
+KNOWN_TYPES = ("video", "podcast_episode", "article")
 
 
 class WatchTimeTracker:

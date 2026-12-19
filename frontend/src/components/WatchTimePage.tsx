@@ -10,11 +10,16 @@ import { ErrorBanner } from "./ErrorBanner";
 
 // Validated 3-slot categorical palette (blue/orange/aqua), light+dark steps —
 // see the dataviz skill's references/palette.md. Fixed order, never cycled.
+// Keys are content item types, as the watch-time tracker records them.
 const TYPE_META: Record<string, { label: string; light: string; dark: string }> = {
-  youtube_channel: { label: "YouTube", light: "#2a78d6", dark: "#3987e5" },
-  podcast: { label: "Podcast", light: "#eb6834", dark: "#d95926" },
-  rss: { label: "Article", light: "#1baf7a", dark: "#199e70" },
+  video: { label: "Video", light: "#2a78d6", dark: "#3987e5" },
+  podcast_episode: { label: "Podcast", light: "#eb6834", dark: "#d95926" },
+  article: { label: "Article", light: "#1baf7a", dark: "#199e70" },
 };
+
+// Watch time with no type: everything recorded before 2026-12-19, when the
+// tracker was matching the wrong type names. Neutral, last in the stack.
+const UNATTRIBUTED = { label: "Unattributed", light: "#9ca3af", dark: "#6b7280" };
 
 const TODAY_COLOR = { light: "#2a78d6", dark: "#3987e5" };
 const YESTERDAY_COLOR = { light: "#9ca3af", dark: "#6b7280" };
@@ -113,15 +118,17 @@ function minutesAxis(t: Theme, text = "minutes watched") {
   };
 }
 
-// One stacked-bar trace per content type that has any time in `rows`.
+// One stacked-bar trace per content type that has any time in `rows`, plus an
+// "Unattributed" trace for whatever part of each total has no type.
 function stackedTypeTraces<R>(
   rows: R[],
   x: (r: R) => string | number,
+  total: (r: R) => number,
   byType: (r: R) => Record<string, number>,
   t: Theme,
   unit: string,
 ): any[] {
-  return Object.keys(TYPE_META)
+  const traces: any[] = Object.keys(TYPE_META)
     .filter((type) => rows.some((r) => (byType(r)[type] ?? 0) > 0))
     .map((type) => ({
       x: rows.map(x),
@@ -131,6 +138,21 @@ function stackedTypeTraces<R>(
       marker: { color: t.isDark ? TYPE_META[type].dark : TYPE_META[type].light },
       hovertemplate: `%{y:.0f} ${unit}<extra>${TYPE_META[type].label}</extra>`,
     }));
+  const rest = rows.map((r) => {
+    const typed = Object.keys(TYPE_META).reduce((sum, type) => sum + (byType(r)[type] ?? 0), 0);
+    return Math.max(0, total(r) - typed);
+  });
+  if (rest.some((v) => v >= 0.1)) {
+    traces.push({
+      x: rows.map(x),
+      y: rest,
+      name: UNATTRIBUTED.label,
+      type: "bar",
+      marker: { color: t.isDark ? UNATTRIBUTED.dark : UNATTRIBUTED.light },
+      hovertemplate: `%{y:.0f} ${unit}<extra>${UNATTRIBUTED.label}</extra>`,
+    });
+  }
+  return traces;
 }
 
 // Sums daily buckets into weeks starting Monday, for the 1y view.
@@ -213,8 +235,8 @@ function DayView({ data }: { data: WatchTimeHourlyResponse }) {
     breakdownRef,
     (t) => {
       const byHour = new Map(data.today.map((b) => [b.hour_of_day, b]));
-      const rows = hours.map((h) => ({ h, types: byHour.get(h)?.minutes_by_type ?? {} }));
-      const traces = stackedTypeTraces(rows, (r) => r.h, (r) => r.types, t, "min");
+      const rows = hours.map((h) => byHour.get(h) ?? { hour_of_day: h, minutes: 0, minutes_by_type: {} });
+      const traces = stackedTypeTraces(rows, (r) => r.hour_of_day, (r) => r.minutes, (r) => r.minutes_by_type, t, "min");
       return {
         traces,
         layout: {
@@ -272,7 +294,7 @@ function RangeView({ data, noun }: { data: WatchTimeRangeResponse; noun: string 
   usePlot(
     periodRef,
     (t) => {
-      const traces = stackedTypeTraces(periods, (p) => p.date, (p) => p.minutes_by_type, t, "min");
+      const traces = stackedTypeTraces(periods, (p) => p.date, (p) => p.minutes, (p) => p.minutes_by_type, t, "min");
       return {
         traces,
         layout: {
@@ -295,7 +317,14 @@ function RangeView({ data, noun }: { data: WatchTimeRangeResponse; noun: string 
     hourRef,
     (t) => {
       const rows = data.by_hour_of_day;
-      const traces = stackedTypeTraces(rows, (r) => r.hour_of_day, (r) => r.avg_minutes_by_type, t, "min/day");
+      const traces = stackedTypeTraces(
+        rows,
+        (r) => r.hour_of_day,
+        (r) => r.avg_minutes,
+        (r) => r.avg_minutes_by_type,
+        t,
+        "min/day",
+      );
       return {
         traces,
         layout: {

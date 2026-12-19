@@ -234,6 +234,10 @@ INDEX_MAPPINGS: dict[str, dict] = {
                 "by_type": {
                     "type": "object",
                     "properties": {
+                        "video": {"type": "float"},
+                        "podcast_episode": {"type": "float"},
+                        "article": {"type": "float"},
+                        # Legacy keys, never actually written (see watch_time_tracker.KNOWN_TYPES).
                         "youtube_channel": {"type": "float"},
                         "podcast": {"type": "float"},
                         "rss": {"type": "float"},
