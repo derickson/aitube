@@ -594,6 +594,35 @@ export function getWatchTimeHourly(tz?: string): Promise<WatchTimeHourlyResponse
   return apiFetch(`/consumption_stats/hourly/${qs}`);
 }
 
+export interface WatchTimeDailyBucket {
+  date: string;
+  minutes: number;
+  minutes_by_type: Record<string, number>;
+}
+
+export interface WatchTimeHourOfDayBucket {
+  hour_of_day: number;
+  avg_minutes: number;
+  avg_minutes_by_type: Record<string, number>;
+}
+
+export interface WatchTimeRangeResponse {
+  generated_at: string;
+  timezone: string;
+  days: number;
+  start_date: string;
+  end_date: string;
+  total_minutes: number;
+  previous_total_minutes: number;
+  daily: WatchTimeDailyBucket[];
+  by_hour_of_day: WatchTimeHourOfDayBucket[];
+}
+
+export function getWatchTimeRange(days: number, tz?: string): Promise<WatchTimeRangeResponse> {
+  const qs = new URLSearchParams({ days: String(days), ...(tz ? { tz } : {}) });
+  return apiFetch(`/consumption_stats/range/?${qs}`);
+}
+
 export function ingestContent(
   url: string,
   title?: string,

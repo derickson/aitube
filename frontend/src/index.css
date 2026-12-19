@@ -360,6 +360,45 @@ main:has(.flyout-open) {
   font-size: 1.4rem;
 }
 
+.watch-time-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.watch-time-range {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.watch-time-range button {
+  background: transparent;
+  color: var(--text-secondary);
+  border: none;
+  border-left: 1px solid var(--border);
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.watch-time-range button:first-child {
+  border-left: none;
+}
+
+.watch-time-range button:hover {
+  background: var(--bg-secondary);
+}
+
+.watch-time-range button.active {
+  background: var(--accent, #2a78d6);
+  color: #fff;
+}
+
 .watch-time-sub,
 .watch-time-chart-caption {
   color: var(--text-secondary);
