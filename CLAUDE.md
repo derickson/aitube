@@ -117,6 +117,7 @@ An unpacked Chrome MV3 extension ("Share to AITube") that adds a button to YouTu
 - `aitube-subscriptions` — Feed subscriptions (youtube_channel, podcast, rss, corridor_show). A `corridor_show` URL is the canonical `https://www.corridordigital.com/season/{id}`; pasting a Corridor *video* URL into Add Subscription subscribes to that video's primary show, while pasting a show URL into Add Content is rejected with a pointer to Subscriptions.
 - `aitube-content-items` — All content with full-text search, facets on type/subscription_id/consumed/viewed/user_interest/category/subcategory. `summary_error`/`summary_failed_at` record the last summarization failure (cleared on success) so failed summaries can be found and retried.
 - `aitube-playback-state` — Playback position tracking
+- `aitube-watch-time` — One doc per UTC hour with any playback (`watch_time_tracker.py`): `total_seconds`, `by_type` (content item type; empty before 2026-12-19, when it was matching subscription types), and `by_item` (item id → seconds, stored with `enabled: false` so ids don't become mapped fields; from 2026-12-19). `/api/consumption_stats/` derives the Watch Time page's type and category breakdowns at read time, joining `by_item` to each item's *current* category; time with no breakdown is shown as "Unattributed".
 - `aitube-quarantine-events` — Audit log of post-ingest quarantines (one row per item; subsequent calls are no-ops)
 - `aitube-summary-evals` — Haiku-vs-Hermes summarization eval records (both summaries, format violations, latency, judge scores/winner)
 

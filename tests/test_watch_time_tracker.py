@@ -96,3 +96,16 @@ def test_content_item_types_are_attributed():
         tracker.record(f"item{i}", 5.0, t, now + timedelta(seconds=5))
     bucket = tracker._hour_buckets["2026-12-19T14:00:00+00:00"]
     assert bucket["by_type"] == {"video": 5.0, "podcast_episode": 5.0}
+
+
+def test_time_is_also_recorded_per_item():
+    tracker = WatchTimeTracker()
+    now = datetime(2026, 12, 19, 14, 0, 0, tzinfo=timezone.utc)
+    tracker.record("a", 0.0, "video", now)
+    tracker.record("a", 5.0, "video", now + timedelta(seconds=5))
+    tracker.record("a", 10.0, "video", now + timedelta(seconds=10))
+    tracker.record("b", 0.0, None, now)
+    tracker.record("b", 5.0, None, now + timedelta(seconds=5))
+    bucket = tracker._hour_buckets["2026-12-19T14:00:00+00:00"]
+    assert bucket["by_item"] == {"a": 10.0, "b": 5.0}
+    assert bucket["total_seconds"] == 15.0

@@ -43,3 +43,23 @@ def test_hour_of_day_has_all_24_hours():
     _, _, by_hour = summarize_range([], NY, date(2026, 12, 19), date(2026, 12, 19), date(2026, 12, 18))
     assert [b.hour_of_day for b in by_hour] == list(range(24))
     assert all(b.avg_minutes == 0 for b in by_hour)
+
+
+def test_watch_time_is_attributed_to_each_items_current_category():
+    docs = [
+        {
+            "hour": "2026-12-19T15:00:00+00:00",
+            "total_seconds": 900,
+            "by_type": {"video": 900},
+            "by_item": {"a": 600, "b": 120, "gone": 60},
+        },
+        _doc("2026-12-18T15:00:00.000Z", 300),  # before per-item tracking: unattributed
+    ]
+    cats = {"a": "AI and Software", "b": "Humor"}  # "gone" was deleted
+    _, daily, by_hour = summarize_range(
+        docs, NY, date(2026, 12, 18), date(2026, 12, 19), date(2026, 12, 16), cats
+    )
+    assert daily[0].minutes_by_category == {}
+    assert daily[1].minutes_by_category == {"AI and Software": 10.0, "Humor": 2.0, "Uncategorized": 1.0}
+    assert daily[1].minutes == 15.0  # the remaining 2 min stays unattributed
+    assert by_hour[10].avg_minutes_by_category["AI and Software"] == 5.0

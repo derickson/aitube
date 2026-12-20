@@ -56,9 +56,12 @@ class WatchTimeTracker:
             minute=0, second=0, microsecond=0
         ).isoformat()
         bucket = self._hour_buckets.setdefault(
-            hour_key, {"total_seconds": 0.0, "by_type": {}}
+            hour_key, {"total_seconds": 0.0, "by_type": {}, "by_item": {}}
         )
         bucket["total_seconds"] += delta
+        # Per item, so readers can break watch time down by anything on the item
+        # (category, channel, ...) as it is *now*, e.g. after a recategorization.
+        bucket["by_item"][content_item_id] = bucket["by_item"].get(content_item_id, 0.0) + delta
         if content_type in KNOWN_TYPES:
             bucket["by_type"][content_type] = bucket["by_type"].get(content_type, 0.0) + delta
 
@@ -85,13 +88,24 @@ class WatchTimeTracker:
                             "  ctx._source.by_type[k] = "
                             "    (ctx._source.by_type.containsKey(k) ? ctx._source.by_type[k] : 0) + entry.getValue();"
                             "}"
+                            "if (ctx._source.by_item == null) { ctx._source.by_item = [:]; }"
+                            "for (entry in params.by_item.entrySet()) {"
+                            "  def k = entry.getKey();"
+                            "  ctx._source.by_item[k] = "
+                            "    (ctx._source.by_item.containsKey(k) ? ctx._source.by_item[k] : 0) + entry.getValue();"
+                            "}"
                         ),
-                        "params": {"delta": data["total_seconds"], "by_type": data["by_type"]},
+                        "params": {
+                            "delta": data["total_seconds"],
+                            "by_type": data["by_type"],
+                            "by_item": data.get("by_item", {}),
+                        },
                     },
                     upsert={
                         "hour": hour_key,
                         "total_seconds": data["total_seconds"],
                         "by_type": data["by_type"],
+                        "by_item": data.get("by_item", {}),
                     },
                 )
             except Exception as e:

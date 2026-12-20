@@ -578,11 +578,13 @@ export interface WatchTimeHourlyBucket {
   hour_of_day: number;
   minutes: number;
   minutes_by_type: Record<string, number>;
+  minutes_by_category: Record<string, number>;
 }
 
 export interface WatchTimeHourlyResponse {
   generated_at: string;
   timezone: string;
+  categories: string[];
   today_total_minutes: number;
   yesterday_total_minutes: number;
   today: WatchTimeHourlyBucket[];
@@ -598,17 +600,20 @@ export interface WatchTimeDailyBucket {
   date: string;
   minutes: number;
   minutes_by_type: Record<string, number>;
+  minutes_by_category: Record<string, number>;
 }
 
 export interface WatchTimeHourOfDayBucket {
   hour_of_day: number;
   avg_minutes: number;
   avg_minutes_by_type: Record<string, number>;
+  avg_minutes_by_category: Record<string, number>;
 }
 
 export interface WatchTimeRangeResponse {
   generated_at: string;
   timezone: string;
+  categories: string[];
   days: number;
   start_date: string;
   end_date: string;

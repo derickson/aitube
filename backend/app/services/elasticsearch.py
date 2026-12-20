@@ -243,6 +243,9 @@ INDEX_MAPPINGS: dict[str, dict] = {
                         "rss": {"type": "float"},
                     },
                 },
+                # content item id -> seconds. Stored, not indexed: item ids as
+                # field names would grow the mapping without bound.
+                "by_item": {"type": "object", "enabled": False},
             }
         }
     },
